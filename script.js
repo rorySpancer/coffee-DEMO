@@ -84,11 +84,20 @@ const successMessage = document.querySelector("#successMessage");
 const siteHeader = document.querySelector(".site-header");
 const menuToggle = document.querySelector("#menuToggle");
 const siteNav = document.querySelector("#siteNav");
+const slideNavigation = document.querySelector("#slideNavigation");
+const slides = [...document.querySelectorAll(".presentation-slide")];
+const slideDots = [...document.querySelectorAll("[data-slide-to]")];
 
 // Разные настройки одного товара хранятся как отдельные позиции.
 const cart = new Map();
+
 let toastTimer;
 let activeProduct = null;
+let wheelLocked = false;
+let wheelUnlockTimer = null;
+let scrollFrameRequested = false;
+let activeSlideIndex = 0;
+let slideOffsets = [];
 
 const formatPrice = (price) => `${price.toLocaleString("ru-RU")} ₽`;
 
@@ -101,40 +110,7 @@ function updateBodyScrollLock() {
   document.body.classList.toggle("no-scroll", shouldLock);
 }
 
-// SCROLL REVEAL
-
-let revealObserver = null;
-const observedRevealTargets = new WeakSet();
-
-function setupScrollReveals() {
-  const revealTargets = document.querySelectorAll(".story-reveal, .featured-card, .menu-product-card");
-
-  if (!("IntersectionObserver" in window)) {
-    revealTargets.forEach((element) => element.classList.add("is-revealed"));
-    return;
-  }
-
-  if (!revealObserver) {
-    revealObserver = new IntersectionObserver((entries, currentObserver) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("is-revealed");
-        currentObserver.unobserve(entry.target);
-      });
-    }, {
-      threshold: 0.12,
-      rootMargin: "0px 0px -35px 0px"
-    });
-  }
-
-  revealTargets.forEach((element) => {
-    if (element.classList.contains("is-revealed") || observedRevealTargets.has(element)) return;
-    observedRevealTargets.add(element);
-    revealObserver.observe(element);
-  });
-}
-
-// PRODUCT OPTIONS
+// НАСТРОЙКИ ТОВАРОВ
 
 function getProductOptions(product) {
   if (product.category === "coffee") {
@@ -222,10 +198,11 @@ function getPositionWord(number) {
 
   if (mod10 === 1 && mod100 !== 11) return "позиция";
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "позиции";
+
   return "позиций";
 }
 
-// FEATURED PRODUCTS: THREE LARGE CARDS
+// СЛАЙД 2: ТРИ ПОПУЛЯРНЫЕ ПОЗИЦИИ
 
 function renderFeaturedProducts() {
   const featuredProducts = featuredProductIds
@@ -233,40 +210,48 @@ function renderFeaturedProducts() {
     .filter(Boolean);
 
   featuredGrid.innerHTML = featuredProducts.map((product) => `
-    <article class="featured-card" role="button" tabindex="0" data-open-product="${product.id}" aria-label="Настроить ${product.name}">
-      <div class="featured-card-image">
-        <img src="${product.image}" alt="${product.name}" loading="lazy">
-      </div>
-      <div class="featured-card-content">
-        <div>
-          <h3>${product.name}</h3>
-          <p>${product.categoryLabel}</p>
-        </div>
-        <span class="featured-card-price">${formatPrice(product.price)}</span>
+    <article
+      class="about-pick-card"
+      role="button"
+      tabindex="0"
+      data-open-product="${product.id}"
+      aria-label="Настроить ${product.name}"
+    >
+      <img src="${product.image}" alt="${product.name}" loading="lazy">
+      <div>
+        <h3>${product.name}</h3>
+        <p>${formatPrice(product.price)}</p>
       </div>
     </article>
   `).join("");
-
-  setupScrollReveals();
 }
 
-// COMPACT MENU PRODUCTS
+// СЛАЙД 4: КОМПАКТНОЕ МЕНЮ
 
 function renderProducts(filter = "all") {
   const visibleProducts = filter === "all"
     ? products
     : products.filter((product) => product.category === filter);
 
-  menuItemsCount.textContent = `${visibleProducts.length} ${getPositionWord(visibleProducts.length)}`;
+  menuItemsCount.textContent =
+    `${visibleProducts.length} ${getPositionWord(visibleProducts.length)}`;
 
   productsGrid.innerHTML = visibleProducts.map((product) => `
-    <article class="menu-product-card" role="button" tabindex="0" data-open-product="${product.id}" aria-label="Открыть ${product.name}">
+    <article
+      class="menu-product-card"
+      role="button"
+      tabindex="0"
+      data-open-product="${product.id}"
+      aria-label="Открыть ${product.name}"
+    >
       <div class="menu-product-image">
         <img src="${product.image}" alt="${product.name}" loading="lazy">
       </div>
+
       <div class="menu-product-info">
         <h3>${product.name}</h3>
         <p>${product.description}</p>
+
         <div class="menu-product-bottom">
           <strong>от ${formatPrice(product.price)}</strong>
           <span>Настроить ↗</span>
@@ -274,11 +259,21 @@ function renderProducts(filter = "all") {
       </div>
     </article>
   `).join("");
-
-  setupScrollReveals();
 }
 
-// PRODUCT MODAL
+// ФИЛЬТРЫ МЕНЮ
+
+document.querySelectorAll("[data-filter]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-filter]").forEach((item) => {
+      item.classList.toggle("is-active", item === button);
+    });
+
+    renderProducts(button.dataset.filter);
+  });
+});
+
+// КАРТОЧКА ТОВАРА
 
 function openProduct(productId) {
   const product = products.find((item) => item.id === productId);
@@ -290,6 +285,7 @@ function openProduct(productId) {
   const optionsMarkup = optionGroups.map((group) => `
     <div class="option-field">
       <label for="option-${group.key}">${group.label}</label>
+
       <select class="product-option" id="option-${group.key}" data-option-key="${group.key}">
         ${group.options.map((option, index) => `
           <option value="${option.value}" data-price="${option.price}" ${index === 0 ? "selected" : ""}>
@@ -302,16 +298,25 @@ function openProduct(productId) {
 
   productModalContent.innerHTML = `
     <div class="product-modal-layout">
+
       <div class="product-modal-image">
         <img src="${product.image}" alt="${product.name}">
       </div>
+
       <div class="product-modal-details">
         <span class="product-modal-category">${product.categoryLabel}</span>
         <h2 id="productModalTitle">${product.name}</h2>
         <p class="product-modal-description">${product.details}</p>
-        <div class="product-options">${optionsMarkup}</div>
+
+        <div class="product-options">
+          ${optionsMarkup}
+        </div>
+
         <div class="product-modal-bottom">
-          <strong class="product-modal-price" id="productModalPrice">${formatPrice(product.price)}</strong>
+          <strong class="product-modal-price" id="productModalPrice">
+            ${formatPrice(product.price)}
+          </strong>
+
           <button class="button button-primary product-modal-add" type="button" id="addConfiguredProduct">
             Добавить в заказ <span>＋</span>
           </button>
@@ -325,13 +330,16 @@ function openProduct(productId) {
 
   updateProductPrice();
   updateBodyScrollLock();
+
   document.querySelector("#productClose").focus();
 }
 
 function closeProduct() {
   productOverlay.classList.remove("is-visible");
   productOverlay.setAttribute("aria-hidden", "true");
+
   activeProduct = null;
+
   updateBodyScrollLock();
 }
 
@@ -339,15 +347,21 @@ function updateProductPrice() {
   if (!activeProduct) return;
 
   const selects = [...productModalContent.querySelectorAll(".product-option")];
-  const total = calculateOptionsPrice(activeProduct.price, selects);
-  const priceElement = productModalContent.querySelector("#productModalPrice");
 
-  if (priceElement) priceElement.textContent = formatPrice(total);
+  const total = calculateOptionsPrice(activeProduct.price, selects);
+
+  const priceElement =
+    productModalContent.querySelector("#productModalPrice");
+
+  if (priceElement) {
+    priceElement.textContent = formatPrice(total);
+  }
 }
 
 function handleProductActivation(event) {
   const card = event.target.closest("[data-open-product]");
   if (!card) return;
+
   openProduct(Number(card.dataset.openProduct));
 }
 
@@ -361,12 +375,15 @@ function handleProductActivation(event) {
     if (!card) return;
 
     event.preventDefault();
+
     openProduct(Number(card.dataset.openProduct));
   });
 });
 
 productModalContent.addEventListener("change", (event) => {
-  if (event.target.matches(".product-option")) updateProductPrice();
+  if (event.target.matches(".product-option")) {
+    updateProductPrice();
+  }
 });
 
 document.querySelector("#productClose").addEventListener("click", closeProduct);
@@ -375,12 +392,15 @@ productOverlay.addEventListener("click", (event) => {
   if (event.target === productOverlay) closeProduct();
 });
 
-// ADD CONFIGURED PRODUCT
+// ДОБАВЛЕНИЕ НАСТРОЕННОГО ТОВАРА
 
 function addConfiguredProduct() {
   if (!activeProduct) return;
 
-  const selects = [...productModalContent.querySelectorAll(".product-option")];
+  const selects = [
+    ...productModalContent.querySelectorAll(".product-option")
+  ];
+
   const selection = {};
 
   selects.forEach((select) => {
@@ -388,7 +408,10 @@ function addConfiguredProduct() {
   });
 
   const unitPrice = calculateOptionsPrice(activeProduct.price, selects);
-  const cartKey = `${activeProduct.id}::${JSON.stringify(selection)}`;
+
+  const cartKey =
+    `${activeProduct.id}::${JSON.stringify(selection)}`;
+
   const existingItem = cart.get(cartKey);
 
   if (existingItem) {
@@ -404,26 +427,38 @@ function addConfiguredProduct() {
   }
 
   const productName = activeProduct.name;
+
   renderCart();
   closeProduct();
+
   showToast(`${productName} добавлен в заказ`);
 }
 
 productModalContent.addEventListener("click", (event) => {
-  if (event.target.closest("#addConfiguredProduct")) addConfiguredProduct();
+  if (event.target.closest("#addConfiguredProduct")) {
+    addConfiguredProduct();
+  }
 });
 
-// CART
+// КОРЗИНА
 
 function getCartQuantity() {
   let quantity = 0;
-  cart.forEach((item) => { quantity += item.quantity; });
+
+  cart.forEach((item) => {
+    quantity += item.quantity;
+  });
+
   return quantity;
 }
 
 function getCartTotal() {
   let total = 0;
-  cart.forEach((item) => { total += item.unitPrice * item.quantity; });
+
+  cart.forEach((item) => {
+    total += item.unitPrice * item.quantity;
+  });
+
   return total;
 }
 
@@ -433,6 +468,7 @@ function renderCart() {
   cartCount.textContent = quantity;
   drawerCount.textContent = `(${quantity})`;
   cartTotal.textContent = formatPrice(getCartTotal());
+
   cartFooter.classList.toggle("is-empty", quantity === 0);
 
   if (quantity === 0) {
@@ -443,6 +479,7 @@ function renderCart() {
         <p>Выбери кофе или десерт в меню — и он появится здесь.</p>
       </div>
     `;
+
     return;
   }
 
@@ -453,21 +490,29 @@ function renderCart() {
     return `
       <article class="cart-line">
         <img src="${item.product.image}" alt="${item.product.name}">
+
         <div>
           <h3>${item.product.name}</h3>
           <p class="cart-line-options">${optionsText}</p>
-          <span class="cart-line-price">${formatPrice(item.unitPrice * item.quantity)}</span>
+
+          <span class="cart-line-price">
+            ${formatPrice(item.unitPrice * item.quantity)}
+          </span>
+
           <div class="quantity-control">
             <button type="button" data-cart-action="decrease" data-key="${encodedKey}" aria-label="Уменьшить количество">−</button>
             <span>${item.quantity}</span>
             <button type="button" data-cart-action="increase" data-key="${encodedKey}" aria-label="Увеличить количество">＋</button>
           </div>
         </div>
+
         <button class="remove-item" type="button" data-cart-action="remove" data-key="${encodedKey}" aria-label="Удалить ${item.product.name}">×</button>
       </article>
     `;
   }).join("");
 }
+
+// УВЕДОМЛЕНИЯ
 
 function showToast(message) {
   toast.textContent = message;
@@ -480,21 +525,27 @@ function showToast(message) {
   }, 2200);
 }
 
+// ОТКРЫТИЕ И ЗАКРЫТИЕ КОРЗИНЫ
+
 function openCart() {
   cartDrawer.classList.add("is-open");
   drawerBackdrop.classList.add("is-visible");
+
   cartDrawer.setAttribute("aria-hidden", "false");
 
   updateBodyScrollLock();
+
   document.querySelector("#cartClose").focus();
 }
 
 function closeCart() {
   cartDrawer.classList.remove("is-open");
   drawerBackdrop.classList.remove("is-visible");
+
   cartDrawer.setAttribute("aria-hidden", "true");
 
   updateBodyScrollLock();
+
   document.querySelector("#cartOpen").focus();
 }
 
@@ -530,9 +581,10 @@ cartItems.addEventListener("click", (event) => {
 
 document.querySelector("#cartOpen").addEventListener("click", openCart);
 document.querySelector("#cartClose").addEventListener("click", closeCart);
+
 drawerBackdrop.addEventListener("click", closeCart);
 
-// CHECKOUT
+// ОФОРМЛЕНИЕ ЗАКАЗА
 
 checkoutForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -543,7 +595,8 @@ checkoutForm.addEventListener("submit", (event) => {
   const customerName = String(formData.get("name")).trim();
   const orderNumber = String(Math.floor(1000 + Math.random() * 9000));
 
-  successMessage.textContent = `${customerName}, спасибо! Тестовый заказ №${orderNumber} принят. Данные никуда не отправлены — подключение сервера можно добавить позже.`;
+  successMessage.textContent =
+    `${customerName}, спасибо! Тестовый заказ №${orderNumber} принят. Данные никуда не отправлены — подключение сервера можно добавить позже.`;
 
   cart.clear();
   checkoutForm.reset();
@@ -560,6 +613,7 @@ checkoutForm.addEventListener("submit", (event) => {
 function closeSuccessModal() {
   successOverlay.classList.remove("is-visible");
   successOverlay.setAttribute("aria-hidden", "true");
+
   updateBodyScrollLock();
 }
 
@@ -570,7 +624,7 @@ successOverlay.addEventListener("click", (event) => {
   if (event.target === successOverlay) closeSuccessModal();
 });
 
-// MOBILE NAVIGATION
+// МОБИЛЬНАЯ НАВИГАЦИЯ
 
 menuToggle.addEventListener("click", () => {
   const isOpen = siteNav.classList.toggle("is-open");
@@ -587,18 +641,165 @@ siteNav.querySelectorAll("a").forEach((link) => {
   });
 });
 
-// HEADER ON SCROLL
+// СОСТОЯНИЕ СЛАЙДОВ, ТОЧКИ НАВИГАЦИИ И УМЕНЬШЕНИЕ 3D-ЧАШКИ
 
-function updateHeaderVisibility() {
-  const showHeader = window.scrollY > Math.min(140, window.innerHeight * 0.18);
-  siteHeader.classList.toggle("is-visible", showHeader);
+function measureSlideOffsets() {
+  // Все презентационные блоки строго равны 100dvh и идут без промежутков.
+  // Поэтому их исходные позиции можно вычислить независимо от текущего sticky-состояния.
+  slideOffsets = slides.map((slide, index) => index * window.innerHeight);
 }
 
-window.addEventListener("scroll", updateHeaderVisibility, { passive: true });
-window.addEventListener("resize", updateHeaderVisibility);
-updateHeaderVisibility();
+function getCurrentSlideIndex() {
+  const scrollPosition = window.scrollY + 2;
+  let index = 0;
 
-// ESC CLOSES THE TOPMOST LAYER
+  slideOffsets.forEach((offset, slideIndex) => {
+    if (scrollPosition >= offset) index = slideIndex;
+  });
+
+  return index;
+}
+
+function updateSlideState() {
+  const nextIndex = getCurrentSlideIndex();
+  activeSlideIndex = nextIndex;
+
+  slides.forEach((slide, index) => {
+    slide.classList.toggle("is-active", index === nextIndex);
+  });
+
+  slideDots.forEach((dot, index) => {
+    const isActive = index === nextIndex;
+
+    dot.classList.toggle("is-active", isActive);
+
+    if (isActive) {
+      dot.setAttribute("aria-current", "step");
+    } else {
+      dot.removeAttribute("aria-current");
+    }
+  });
+
+  slideNavigation.classList.toggle("is-dark", nextIndex === 2);
+
+  const heroStart = slideOffsets[0] || 0;
+  const nextSlideStart = slideOffsets[1] ?? window.innerHeight;
+  const travelDistance = Math.max(nextSlideStart - heroStart, 1);
+
+  const progress = Math.min(
+    1,
+    Math.max(0, (window.scrollY - heroStart) / travelDistance)
+  );
+
+  document.documentElement.style.setProperty(
+    "--hero-scale",
+    (1 - progress * 0.14).toFixed(3)
+  );
+
+  document.documentElement.style.setProperty(
+    "--hero-brightness",
+    (1 - progress * 0.22).toFixed(3)
+  );
+
+  document.documentElement.style.setProperty(
+    "--hero-aura-opacity",
+    (1 - progress * 0.35).toFixed(3)
+  );
+
+  document.documentElement.style.setProperty(
+    "--hero-shadow-opacity",
+    (1 - progress * 0.45).toFixed(3)
+  );
+
+  const shouldShowHeader =
+    window.scrollY > Math.min(100, window.innerHeight * 0.14);
+
+  siteHeader.classList.toggle("is-visible", shouldShowHeader);
+}
+
+function requestSlideStateUpdate() {
+  if (scrollFrameRequested) return;
+
+  scrollFrameRequested = true;
+
+  window.requestAnimationFrame(() => {
+    updateSlideState();
+    scrollFrameRequested = false;
+  });
+}
+
+window.addEventListener("scroll", requestSlideStateUpdate, {
+  passive: true
+});
+
+window.addEventListener("resize", () => {
+  measureSlideOffsets();
+  requestSlideStateUpdate();
+});
+
+// НАВИГАЦИЯ ПО ТОЧКАМ
+
+slideDots.forEach((dot) => {
+  dot.addEventListener("click", () => {
+    const targetIndex = Number(dot.dataset.slideTo);
+    const targetSlide = slides[targetIndex];
+
+    if (!targetSlide) return;
+
+    targetSlide.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start"
+    });
+  });
+});
+
+// ОДИН ШАГ ЗА ОДИН ЖЕСТ КОЛЕСА НА КОМПЬЮТЕРЕ
+// На телефонах остаётся нативный свайп и scroll-snap.
+
+const desktopWheelQuery = window.matchMedia(
+  "(min-width: 701px) and (hover: hover)"
+);
+
+window.addEventListener("wheel", (event) => {
+  if (
+    !desktopWheelQuery.matches ||
+    document.body.classList.contains("no-scroll") ||
+    event.ctrlKey
+  ) {
+    return;
+  }
+
+  if (Math.abs(event.deltaY) < 8) return;
+
+  if (wheelLocked) {
+    event.preventDefault();
+    return;
+  }
+
+  const currentIndex = getCurrentSlideIndex();
+  const direction = event.deltaY > 0 ? 1 : -1;
+  const targetIndex = currentIndex + direction;
+
+  if (targetIndex < 0 || targetIndex >= slides.length) return;
+
+  event.preventDefault();
+  wheelLocked = true;
+
+  slides[targetIndex].scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+  window.clearTimeout(wheelUnlockTimer);
+
+  wheelUnlockTimer = window.setTimeout(() => {
+    wheelLocked = false;
+  }, 950);
+}, { passive: false });
+
+// ESC ЗАКРЫВАЕТ ВЕРХНЕЕ ОТКРЫТОЕ ОКНО
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
@@ -612,7 +813,9 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// 3D MODEL: ISOLATED FROM THE REST OF THE SITE
+// 3D-МОДЕЛЬ
+// Функция загрузки, освещение, нормализация и вращение сохранены
+// из предыдущей рабочей версии без изменений.
 
 async function createCupScene() {
   const canvas = document.querySelector("#cupCanvas");
@@ -641,7 +844,10 @@ async function createCupScene() {
       powerPreference: "high-performance"
     });
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, 1.8)
+    );
+
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
@@ -696,10 +902,15 @@ async function createCupScene() {
     model.updateMatrixWorld(true);
 
     const bounds = new THREE.Box3().setFromObject(model);
+
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
 
-    const largestDimension = Math.max(size.x, size.y, size.z);
+    const largestDimension = Math.max(
+      size.x,
+      size.y,
+      size.z
+    );
 
     if (!Number.isFinite(largestDimension) || largestDimension <= 0) {
       throw new Error("У 3D-модели не удалось определить размеры.");
@@ -707,6 +918,7 @@ async function createCupScene() {
 
     const targetSize = window.innerWidth <= 700 ? 2.0 : 2.3;
     const scale = targetSize / largestDimension;
+
     const normalizedModel = new THREE.Group();
 
     normalizedModel.scale.setScalar(scale);
@@ -719,6 +931,7 @@ async function createCupScene() {
 
     normalizedModel.add(model);
     cupRoot.add(normalizedModel);
+
     cupRoot.rotation.y = -0.22;
 
     function resizeScene() {
@@ -750,6 +963,7 @@ async function createCupScene() {
       lastPointerX = event.clientX;
 
       canvas.classList.add("is-dragging");
+
       canvas.setPointerCapture?.(event.pointerId);
     });
 
@@ -798,6 +1012,7 @@ async function createCupScene() {
 
   } catch (error) {
     console.error("Не удалось загрузить cup.glb:", error);
+
     fallback.classList.remove("is-hidden");
     canvas.style.display = "none";
   }
@@ -808,5 +1023,6 @@ async function createCupScene() {
 renderFeaturedProducts();
 renderProducts("all");
 renderCart();
-setupScrollReveals();
+measureSlideOffsets();
+updateSlideState();
 createCupScene();

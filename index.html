@@ -36,7 +36,7 @@
       <nav class="main-nav" id="siteNav" aria-label="Основная навигация">
         <a href="#home">Главная</a>
         <a href="#about">О нас</a>
-        <a href="#favorites">Выбор MINT</a>
+        <a href="#quote">Философия</a>
         <a href="#menu">Меню</a>
       </nav>
 
@@ -48,9 +48,17 @@
     </div>
   </header>
 
-  <main>
-    <!-- 01. HERO -->
-    <section class="intro-screen snap-section" id="home" aria-label="Приветствие MINT">
+  <nav class="slide-navigation" id="slideNavigation" aria-label="Навигация по слайдам">
+    <button class="slide-dot is-active" type="button" data-slide-to="0" aria-label="Слайд 1: Главная" aria-current="step"><span></span></button>
+    <button class="slide-dot" type="button" data-slide-to="1" aria-label="Слайд 2: О кофейне"><span></span></button>
+    <button class="slide-dot" type="button" data-slide-to="2" aria-label="Слайд 3: Философия"><span></span></button>
+    <button class="slide-dot" type="button" data-slide-to="3" aria-label="Слайд 4: Меню"><span></span></button>
+  </nav>
+
+  <main class="presentation" id="presentation">
+
+    <!-- SLIDE 1: HERO + 3D CUP -->
+    <section class="intro-screen presentation-slide slide-one is-active" id="home" data-slide="0" aria-label="Приветствие MINT">
       <div class="intro-orbit intro-orbit-one"></div>
       <div class="intro-orbit intro-orbit-two"></div>
 
@@ -59,7 +67,7 @@
           <h1>Хороший кофе.<br><span>Тёплые моменты.</span></h1>
           <p class="intro-description">Кофе, который помогает замедлиться. Десерты, ради которых хочется остаться. И немного времени только для себя.</p>
           <a class="button button-primary hero-menu-button" href="#menu">ОТКРЫТЬ МЕНЮ <span>↘</span></a>
-          <p class="intro-instruction">Выбери любимое и настрой под себя.</p>
+          <p class="intro-instruction">Поверни чашку мышью или пальцем.</p>
         </div>
 
         <div class="cup-stage" id="cupStage">
@@ -70,68 +78,79 @@
         </div>
       </div>
 
-      <a class="scroll-cue" href="#about" aria-label="Прокрутить к следующему экрану"><span>↓</span></a>
+      <a class="scroll-cue" href="#about" aria-label="Перейти ко второму слайду">
+        <span class="scroll-cue-label">SCROLL</span>
+        <span class="scroll-cue-arrow">↓</span>
+      </a>
     </section>
 
-    <!-- 02. ABOUT / BRAND STORY -->
-    <section class="about-screen snap-section" id="about">
+    <!-- SLIDE 2: CONCEPT + THREE FEATURED PRODUCTS -->
+    <section class="about-screen presentation-slide slide-two" id="about" data-slide="1" aria-label="О кофейне MINT">
       <div class="about-decoration about-decoration-one"></div>
       <div class="about-decoration about-decoration-two"></div>
 
-      <div class="container about-layout">
-        <div class="about-photo story-reveal story-reveal-left">
-          <img src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85" alt="Тёплый интерьер кофейни MINT" loading="lazy">
-          <div class="photo-note">A PLACE TO SLOW DOWN</div>
+      <div class="container about-slide-inner">
+        <div class="about-layout">
+          <div class="about-photo slide-reveal reveal-from-left">
+            <img src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85" alt="Тёплый интерьер кофейни MINT" loading="lazy">
+          </div>
+
+          <div class="about-copy slide-reveal reveal-from-right">
+            <span class="section-overline">НАША ФИЛОСОФИЯ</span>
+            <h2>Больше, чем<br>просто <em>кофе.</em></h2>
+            <p class="about-lead">Место, где можно выдохнуть, поймать спокойный ритм и насладиться моментом.</p>
+            <p>Свежие зёрна, любимый десерт, приятная музыка и люди, с которыми тепло даже молчать.</p>
+
+            <div class="about-values">
+              <div><strong>01</strong><span>Свежая обжарка</span></div>
+              <div><strong>02</strong><span>Честные ингредиенты</span></div>
+              <div><strong>03</strong><span>Внимание к деталям</span></div>
+            </div>
+          </div>
         </div>
 
-        <div class="about-copy story-reveal story-reveal-right">
-          <span class="section-overline">НАША ФИЛОСОФИЯ</span>
-          <h2>Больше, чем<br>просто <em>кофе.</em></h2>
-          <p class="about-lead">Место, где можно выдохнуть, поймать спокойный ритм и насладиться моментом.</p>
-          <p>Мы верим, что хорошие вещи не обязательно должны быть сложными. Свежие зёрна, любимый десерт, приятная музыка и люди, с которыми тепло даже молчать.</p>
-          <a class="about-link" href="#favorites">Найти своё любимое <span>↗</span></a>
-
-          <div class="about-values">
-            <div><strong>01</strong><span>Свежая обжарка</span></div>
-            <div><strong>02</strong><span>Честные ингредиенты</span></div>
-            <div><strong>03</strong><span>Внимание к деталям</span></div>
+        <div class="about-picks-wrap slide-reveal reveal-from-bottom">
+          <div class="about-picks-heading">
+            <span>НЕСКОЛЬКО ЛЮБИМЫХ ПОЗИЦИЙ</span>
+            <a href="#menu">Все меню <span>↗</span></a>
           </div>
+          <div class="about-picks" id="featuredGrid" aria-live="polite"></div>
         </div>
       </div>
     </section>
 
-    <!-- 03. THREE FEATURED PRODUCTS -->
-    <section class="favorites-section snap-section" id="favorites">
-      <div class="container">
-        <div class="favorites-heading story-reveal">
-          <div>
-            <span class="section-overline">НЕ ЗНАЕШЬ, С ЧЕГО НАЧАТЬ?</span>
-            <h2>Выбор <em>MINT.</em></h2>
-          </div>
-          <p>Три позиции, которые особенно хорошо<br>передают настроение нашей кофейни.</p>
-        </div>
+    <!-- SLIDE 3: QUOTE + DRAWING SVG -->
+    <section class="quote-screen presentation-slide slide-three" id="quote" data-slide="2" aria-label="Философия MINT">
+      <div class="quote-grain"></div>
 
-        <div class="featured-grid" id="featuredGrid" aria-live="polite"></div>
-
-        <div class="favorites-bottom story-reveal">
-          <span>Найди свой вкус среди всех позиций</span>
-          <a class="button button-outline" href="#menu">Посмотреть всё меню <span>↘</span></a>
-        </div>
+      <div class="quote-art" aria-hidden="true">
+        <svg class="quote-circle-svg" viewBox="0 0 1000 1000" role="presentation">
+          <path class="quote-circle-line" pathLength="1000" d="M 500 68 A 432 432 0 1 1 499.8 68.001" />
+          <path class="quote-arrow-line" pathLength="100" d="M 484 49 L 507 68 L 484 88" />
+        </svg>
       </div>
+
+      <div class="quote-copy">
+        <span class="quote-kicker">MINT PHILOSOPHY</span>
+        <p>«Иногда лучший план на день — это хороший кофе и пять минут для себя.»</p>
+        <span class="quote-signature">— MINT COFFEE</span>
+      </div>
+
+      <a class="quote-next" href="#menu" aria-label="Перейти к меню">ДАЛЬШЕ <span>↓</span></a>
     </section>
 
-    <!-- 04. FULL MENU -->
-    <section class="menu-section snap-section" id="menu">
-      <div class="container">
-        <div class="menu-section-heading story-reveal">
+    <!-- SLIDE 4: MENU -->
+    <section class="menu-section presentation-slide slide-four" id="menu" data-slide="3" aria-label="Меню кофейни MINT">
+      <div class="container menu-slide-inner">
+        <div class="menu-section-heading slide-reveal reveal-from-bottom">
           <div>
             <span class="section-overline">КОФЕ · ДЕСЕРТЫ · ХОРОШЕЕ НАСТРОЕНИЕ</span>
             <h2>Выбирай <em>своё.</em></h2>
           </div>
-          <p>Каждую позицию можно настроить<br>под свой вкус.</p>
+          <p>Настрой каждую позицию<br>под свой вкус.</p>
         </div>
 
-        <div class="menu-toolbar story-reveal">
+        <div class="menu-toolbar slide-reveal reveal-from-bottom">
           <div class="filter-list" role="group" aria-label="Категории меню">
             <button class="filter-button is-active" type="button" data-filter="all">Всё меню</button>
             <button class="filter-button" type="button" data-filter="coffee">Кофе</button>
@@ -142,28 +161,17 @@
 
         <div class="menu-products-grid" id="productsGrid" aria-live="polite"></div>
       </div>
-    </section>
 
-    <section class="quote-section">
-      <div class="container quote-inner">
-        <span class="quote-mark">“</span>
-        <p>Иногда лучший план на день — это хороший кофе<br class="desktop-break"> и пять минут для себя.</p>
-      </div>
+      <footer class="menu-footer">
+        <div class="container menu-footer-inner">
+          <a class="logo logo-light" href="#home"><span class="logo-mark">m</span><span class="logo-name">MINT<span>.</span></span></a>
+          <span>ул. Примерная, 12 · Ежедневно 08:00–21:00</span>
+          <a href="tel:+70000000000">+7 (000) 000-00-00</a>
+          <span class="menu-footer-copy">© 2026 MINT COFFEE</span>
+        </div>
+      </footer>
     </section>
   </main>
-
-  <footer class="site-footer" id="contacts">
-    <div class="container footer-main">
-      <div class="footer-brand">
-        <a class="logo logo-light" href="#home"><span class="logo-mark">m</span><span class="logo-name">MINT<span>.</span></span></a>
-        <p>Кофе, десерты и маленькие<br>поводы улыбнуться.</p>
-      </div>
-      <div class="footer-column"><h3>Навигация</h3><a href="#home">Главная</a><a href="#about">О нас</a><a href="#favorites">Выбор MINT</a><a href="#menu">Меню</a></div>
-      <div class="footer-column"><h3>Мы рядом</h3><p>ул. Примерная, 12</p><p>Ежедневно: 08:00–21:00</p><a href="tel:+70000000000">+7 (000) 000-00-00</a></div>
-      <div class="footer-column"><h3>Заглядывай</h3><a href="#contacts">Instagram ↗</a><a href="#contacts">Telegram ↗</a></div>
-    </div>
-    <div class="container footer-bottom"><span>© 2026 MINT COFFEE</span><a href="#home">НАВЕРХ ↑</a></div>
-  </footer>
 
   <!-- PRODUCT DETAILS -->
   <div class="product-overlay" id="productOverlay" aria-hidden="true">
@@ -180,21 +188,27 @@
       <div><h2>Мой заказ <span id="drawerCount">(0)</span></h2></div>
       <button class="icon-button" id="cartClose" type="button" aria-label="Закрыть корзину">×</button>
     </div>
+
     <div class="cart-items" id="cartItems"></div>
+
     <div class="cart-footer" id="cartFooter">
       <div class="cart-total-row"><span>Итого</span><strong id="cartTotal">0 ₽</strong></div>
       <p class="cart-delivery-note">Самовывоз из кофейни · оплата при получении</p>
+
       <form class="checkout-form" id="checkoutForm">
         <label for="customerName">Как к тебе обращаться?</label>
         <input id="customerName" name="name" type="text" placeholder="Твоё имя" required minlength="2" maxlength="50">
+
         <label for="customerPhone">Номер телефона</label>
         <input id="customerPhone" name="phone" type="tel" placeholder="+7 (___) ___-__-__" required minlength="6" maxlength="20">
+
         <button class="button button-primary checkout-button" type="submit">Оформить заказ <span>→</span></button>
         <p class="form-hint">Демонстрационный заказ: данные никуда не отправляются.</p>
       </form>
     </div>
   </aside>
 
+  <!-- ORDER SUCCESS -->
   <div class="success-overlay" id="successOverlay" aria-hidden="true">
     <div class="success-modal" role="dialog" aria-modal="true" aria-labelledby="successTitle">
       <button class="icon-button success-close" id="successClose" type="button" aria-label="Закрыть">×</button>
