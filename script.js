@@ -1,3 +1,5 @@
+document.documentElement.classList.add("has-js");
+
 const products = [
   {
     id: 1,
@@ -61,8 +63,10 @@ const products = [
   }
 ];
 
+const featuredProductIds = [1, 5, 4];
+
+const featuredGrid = document.querySelector("#featuredGrid");
 const productsGrid = document.querySelector("#productsGrid");
-const menuOverlay = document.querySelector("#menuOverlay");
 const menuItemsCount = document.querySelector("#menuItemsCount");
 const productOverlay = document.querySelector("#productOverlay");
 const productModalContent = document.querySelector("#productModalContent");
@@ -77,7 +81,11 @@ const checkoutForm = document.querySelector("#checkoutForm");
 const toast = document.querySelector("#toast");
 const successOverlay = document.querySelector("#successOverlay");
 const successMessage = document.querySelector("#successMessage");
+const siteHeader = document.querySelector(".site-header");
+const menuToggle = document.querySelector("#menuToggle");
+const siteNav = document.querySelector("#siteNav");
 
+// Разные настройки одного товара хранятся как отдельные позиции.
 const cart = new Map();
 let toastTimer;
 let activeProduct = null;
@@ -86,7 +94,6 @@ const formatPrice = (price) => `${price.toLocaleString("ru-RU")} ₽`;
 
 function updateBodyScrollLock() {
   const shouldLock =
-    menuOverlay.classList.contains("is-visible") ||
     productOverlay.classList.contains("is-visible") ||
     cartDrawer.classList.contains("is-open") ||
     successOverlay.classList.contains("is-visible");
@@ -94,7 +101,40 @@ function updateBodyScrollLock() {
   document.body.classList.toggle("no-scroll", shouldLock);
 }
 
-// ОПЦИИ ТОВАРОВ
+// SCROLL REVEAL
+
+let revealObserver = null;
+const observedRevealTargets = new WeakSet();
+
+function setupScrollReveals() {
+  const revealTargets = document.querySelectorAll(".story-reveal, .featured-card, .menu-product-card");
+
+  if (!("IntersectionObserver" in window)) {
+    revealTargets.forEach((element) => element.classList.add("is-revealed"));
+    return;
+  }
+
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-revealed");
+        currentObserver.unobserve(entry.target);
+      });
+    }, {
+      threshold: 0.12,
+      rootMargin: "0px 0px -35px 0px"
+    });
+  }
+
+  revealTargets.forEach((element) => {
+    if (element.classList.contains("is-revealed") || observedRevealTargets.has(element)) return;
+    observedRevealTargets.add(element);
+    revealObserver.observe(element);
+  });
+}
+
+// PRODUCT OPTIONS
 
 function getProductOptions(product) {
   if (product.category === "coffee") {
@@ -182,123 +222,77 @@ function getPositionWord(number) {
 
   if (mod10 === 1 && mod100 !== 11) return "позиция";
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "позиции";
-
   return "позиций";
 }
 
-// ОТОБРАЖЕНИЕ МЕНЮ
+// FEATURED PRODUCTS: THREE LARGE CARDS
+
+function renderFeaturedProducts() {
+  const featuredProducts = featuredProductIds
+    .map((id) => products.find((product) => product.id === id))
+    .filter(Boolean);
+
+  featuredGrid.innerHTML = featuredProducts.map((product) => `
+    <article class="featured-card" role="button" tabindex="0" data-open-product="${product.id}" aria-label="Настроить ${product.name}">
+      <div class="featured-card-image">
+        <img src="${product.image}" alt="${product.name}" loading="lazy">
+      </div>
+      <div class="featured-card-content">
+        <div>
+          <h3>${product.name}</h3>
+          <p>${product.categoryLabel}</p>
+        </div>
+        <span class="featured-card-price">${formatPrice(product.price)}</span>
+      </div>
+    </article>
+  `).join("");
+
+  setupScrollReveals();
+}
+
+// COMPACT MENU PRODUCTS
 
 function renderProducts(filter = "all") {
   const visibleProducts = filter === "all"
     ? products
     : products.filter((product) => product.category === filter);
 
-  menuItemsCount.textContent =
-    `${visibleProducts.length} ${getPositionWord(visibleProducts.length)}`;
+  menuItemsCount.textContent = `${visibleProducts.length} ${getPositionWord(visibleProducts.length)}`;
 
   productsGrid.innerHTML = visibleProducts.map((product) => `
-    <article
-      class="product-card"
-      role="button"
-      tabindex="0"
-      data-open-product="${product.id}"
-      aria-label="Открыть ${product.name}"
-    >
-      <div class="product-image">
+    <article class="menu-product-card" role="button" tabindex="0" data-open-product="${product.id}" aria-label="Открыть ${product.name}">
+      <div class="menu-product-image">
         <img src="${product.image}" alt="${product.name}" loading="lazy">
       </div>
-
-      <div class="product-info">
+      <div class="menu-product-info">
         <h3>${product.name}</h3>
-        <p class="product-description">${product.description}</p>
-
-        <div class="product-bottom">
-          <span class="product-price">от ${formatPrice(product.price)}</span>
-          <span class="product-open-hint">Настроить →</span>
+        <p>${product.description}</p>
+        <div class="menu-product-bottom">
+          <strong>от ${formatPrice(product.price)}</strong>
+          <span>Настроить ↗</span>
         </div>
       </div>
     </article>
   `).join("");
+
+  setupScrollReveals();
 }
 
-// ПОЛНОЭКРАННОЕ МЕНЮ
-
-function openMenu() {
-  siteNav.classList.remove("is-open");
-  menuToggle.classList.remove("is-active");
-  menuToggle.setAttribute("aria-expanded", "false");
-
-  if (!menuOverlay.classList.contains("is-visible")) {
-    renderProducts("all");
-
-    document.querySelectorAll("[data-filter]").forEach((button) => {
-      button.classList.toggle("is-active", button.dataset.filter === "all");
-    });
-  }
-
-  menuOverlay.classList.add("is-visible");
-  menuOverlay.setAttribute("aria-hidden", "false");
-
-  updateBodyScrollLock();
-  document.querySelector("#menuClose").focus();
-}
-
-function closeMenu() {
-  closeProduct();
-
-  menuOverlay.classList.remove("is-visible");
-  menuOverlay.setAttribute("aria-hidden", "true");
-
-  updateBodyScrollLock();
-}
-
-document.querySelectorAll("[data-open-menu]").forEach((button) => {
-  button.addEventListener("click", openMenu);
-});
-
-document.querySelector("#menuClose").addEventListener("click", closeMenu);
-
-menuOverlay.addEventListener("click", (event) => {
-  if (event.target === menuOverlay) closeMenu();
-});
-
-// ФИЛЬТРЫ
-
-document.querySelectorAll("[data-filter]").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll("[data-filter]").forEach((item) => {
-      item.classList.toggle("is-active", item === button);
-    });
-
-    renderProducts(button.dataset.filter);
-  });
-});
-
-// КАРТОЧКА ТОВАРА
+// PRODUCT MODAL
 
 function openProduct(productId) {
   const product = products.find((item) => item.id === productId);
   if (!product) return;
 
   activeProduct = product;
-
   const optionGroups = getProductOptions(product);
 
   const optionsMarkup = optionGroups.map((group) => `
     <div class="option-field">
       <label for="option-${group.key}">${group.label}</label>
-
-      <select
-        class="product-option"
-        id="option-${group.key}"
-        data-option-key="${group.key}"
-      >
+      <select class="product-option" id="option-${group.key}" data-option-key="${group.key}">
         ${group.options.map((option, index) => `
-          <option
-            value="${option.value}"
-            data-price="${option.price}"
-            ${index === 0 ? "selected" : ""}
-          >
+          <option value="${option.value}" data-price="${option.price}" ${index === 0 ? "selected" : ""}>
             ${option.label}
           </option>
         `).join("")}
@@ -308,44 +302,21 @@ function openProduct(productId) {
 
   productModalContent.innerHTML = `
     <div class="product-modal-layout">
-
       <div class="product-modal-image">
         <img src="${product.image}" alt="${product.name}">
       </div>
-
       <div class="product-modal-details">
-
-        <span class="product-modal-category">
-          ${product.categoryLabel}
-        </span>
-
+        <span class="product-modal-category">${product.categoryLabel}</span>
         <h2 id="productModalTitle">${product.name}</h2>
-
-        <p class="product-modal-description">
-          ${product.details}
-        </p>
-
-        <div class="product-options">
-          ${optionsMarkup}
-        </div>
-
+        <p class="product-modal-description">${product.details}</p>
+        <div class="product-options">${optionsMarkup}</div>
         <div class="product-modal-bottom">
-
-          <strong class="product-modal-price" id="productModalPrice">
-            ${formatPrice(product.price)}
-          </strong>
-
-          <button
-            class="button button-primary product-modal-add"
-            type="button"
-            id="addConfiguredProduct"
-          >
+          <strong class="product-modal-price" id="productModalPrice">${formatPrice(product.price)}</strong>
+          <button class="button button-primary product-modal-add" type="button" id="addConfiguredProduct">
             Добавить в заказ <span>＋</span>
           </button>
-
         </div>
       </div>
-
     </div>
   `;
 
@@ -354,62 +325,48 @@ function openProduct(productId) {
 
   updateProductPrice();
   updateBodyScrollLock();
+  document.querySelector("#productClose").focus();
 }
 
 function closeProduct() {
   productOverlay.classList.remove("is-visible");
   productOverlay.setAttribute("aria-hidden", "true");
-
   activeProduct = null;
-
   updateBodyScrollLock();
 }
 
 function updateProductPrice() {
   if (!activeProduct) return;
 
-  const selects = [
-    ...productModalContent.querySelectorAll(".product-option")
-  ];
-
+  const selects = [...productModalContent.querySelectorAll(".product-option")];
   const total = calculateOptionsPrice(activeProduct.price, selects);
+  const priceElement = productModalContent.querySelector("#productModalPrice");
 
-  const priceElement =
-    productModalContent.querySelector("#productModalPrice");
-
-  if (priceElement) {
-    priceElement.textContent = formatPrice(total);
-  }
+  if (priceElement) priceElement.textContent = formatPrice(total);
 }
 
-// Пересчёт цены при изменении параметров.
+function handleProductActivation(event) {
+  const card = event.target.closest("[data-open-product]");
+  if (!card) return;
+  openProduct(Number(card.dataset.openProduct));
+}
+
+[featuredGrid, productsGrid].forEach((grid) => {
+  grid.addEventListener("click", handleProductActivation);
+
+  grid.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+
+    const card = event.target.closest("[data-open-product]");
+    if (!card) return;
+
+    event.preventDefault();
+    openProduct(Number(card.dataset.openProduct));
+  });
+});
 
 productModalContent.addEventListener("change", (event) => {
-  if (event.target.matches(".product-option")) {
-    updateProductPrice();
-  }
-});
-
-// Открытие товара по нажатию.
-
-productsGrid.addEventListener("click", (event) => {
-  const card = event.target.closest("[data-open-product]");
-  if (!card) return;
-
-  openProduct(Number(card.dataset.openProduct));
-});
-
-// Поддержка клавиатуры.
-
-productsGrid.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" && event.key !== " ") return;
-
-  const card = event.target.closest("[data-open-product]");
-  if (!card) return;
-
-  event.preventDefault();
-
-  openProduct(Number(card.dataset.openProduct));
+  if (event.target.matches(".product-option")) updateProductPrice();
 });
 
 document.querySelector("#productClose").addEventListener("click", closeProduct);
@@ -418,30 +375,20 @@ productOverlay.addEventListener("click", (event) => {
   if (event.target === productOverlay) closeProduct();
 });
 
-// ДОБАВЛЕНИЕ НАСТРОЕННОГО ТОВАРА
+// ADD CONFIGURED PRODUCT
 
 function addConfiguredProduct() {
   if (!activeProduct) return;
 
-  const selects = [
-    ...productModalContent.querySelectorAll(".product-option")
-  ];
-
+  const selects = [...productModalContent.querySelectorAll(".product-option")];
   const selection = {};
 
   selects.forEach((select) => {
     selection[select.dataset.optionKey] = select.value;
   });
 
-  const unitPrice = calculateOptionsPrice(
-    activeProduct.price,
-    selects
-  );
-
-  // Уникальный ключ позволяет хранить разные варианты отдельно.
-  const cartKey =
-    `${activeProduct.id}::${JSON.stringify(selection)}`;
-
+  const unitPrice = calculateOptionsPrice(activeProduct.price, selects);
+  const cartKey = `${activeProduct.id}::${JSON.stringify(selection)}`;
   const existingItem = cart.get(cartKey);
 
   if (existingItem) {
@@ -457,38 +404,26 @@ function addConfiguredProduct() {
   }
 
   const productName = activeProduct.name;
-
   renderCart();
   closeProduct();
-
   showToast(`${productName} добавлен в заказ`);
 }
 
 productModalContent.addEventListener("click", (event) => {
-  if (event.target.closest("#addConfiguredProduct")) {
-    addConfiguredProduct();
-  }
+  if (event.target.closest("#addConfiguredProduct")) addConfiguredProduct();
 });
 
-// КОРЗИНА
+// CART
 
 function getCartQuantity() {
   let quantity = 0;
-
-  cart.forEach((item) => {
-    quantity += item.quantity;
-  });
-
+  cart.forEach((item) => { quantity += item.quantity; });
   return quantity;
 }
 
 function getCartTotal() {
   let total = 0;
-
-  cart.forEach((item) => {
-    total += item.unitPrice * item.quantity;
-  });
-
+  cart.forEach((item) => { total += item.unitPrice * item.quantity; });
   return total;
 }
 
@@ -498,7 +433,6 @@ function renderCart() {
   cartCount.textContent = quantity;
   drawerCount.textContent = `(${quantity})`;
   cartTotal.textContent = formatPrice(getCartTotal());
-
   cartFooter.classList.toggle("is-empty", quantity === 0);
 
   if (quantity === 0) {
@@ -509,7 +443,6 @@ function renderCart() {
         <p>Выбери кофе или десерт в меню — и он появится здесь.</p>
       </div>
     `;
-
     return;
   }
 
@@ -519,55 +452,22 @@ function renderCart() {
 
     return `
       <article class="cart-line">
-
         <img src="${item.product.image}" alt="${item.product.name}">
-
         <div>
           <h3>${item.product.name}</h3>
-
-          <p class="cart-line-options">
-            ${optionsText}
-          </p>
-
-          <span class="cart-line-price">
-            ${formatPrice(item.unitPrice * item.quantity)}
-          </span>
-
+          <p class="cart-line-options">${optionsText}</p>
+          <span class="cart-line-price">${formatPrice(item.unitPrice * item.quantity)}</span>
           <div class="quantity-control">
-
-            <button
-              type="button"
-              data-cart-action="decrease"
-              data-key="${encodedKey}"
-              aria-label="Уменьшить количество"
-            >−</button>
-
+            <button type="button" data-cart-action="decrease" data-key="${encodedKey}" aria-label="Уменьшить количество">−</button>
             <span>${item.quantity}</span>
-
-            <button
-              type="button"
-              data-cart-action="increase"
-              data-key="${encodedKey}"
-              aria-label="Увеличить количество"
-            >＋</button>
-
+            <button type="button" data-cart-action="increase" data-key="${encodedKey}" aria-label="Увеличить количество">＋</button>
           </div>
         </div>
-
-        <button
-          class="remove-item"
-          type="button"
-          data-cart-action="remove"
-          data-key="${encodedKey}"
-          aria-label="Удалить ${item.product.name}"
-        >×</button>
-
+        <button class="remove-item" type="button" data-cart-action="remove" data-key="${encodedKey}" aria-label="Удалить ${item.product.name}">×</button>
       </article>
     `;
   }).join("");
 }
-
-// УВЕДОМЛЕНИЯ
 
 function showToast(message) {
   toast.textContent = message;
@@ -580,27 +480,21 @@ function showToast(message) {
   }, 2200);
 }
 
-// ОТКРЫТИЕ И ЗАКРЫТИЕ КОРЗИНЫ
-
 function openCart() {
   cartDrawer.classList.add("is-open");
   drawerBackdrop.classList.add("is-visible");
-
   cartDrawer.setAttribute("aria-hidden", "false");
 
   updateBodyScrollLock();
-
   document.querySelector("#cartClose").focus();
 }
 
 function closeCart() {
   cartDrawer.classList.remove("is-open");
   drawerBackdrop.classList.remove("is-visible");
-
   cartDrawer.setAttribute("aria-hidden", "true");
 
   updateBodyScrollLock();
-
   document.querySelector("#cartOpen").focus();
 }
 
@@ -631,18 +525,14 @@ cartItems.addEventListener("click", (event) => {
   const button = event.target.closest("[data-cart-action]");
   if (!button) return;
 
-  changeCartItem(
-    button.dataset.key,
-    button.dataset.cartAction
-  );
+  changeCartItem(button.dataset.key, button.dataset.cartAction);
 });
 
 document.querySelector("#cartOpen").addEventListener("click", openCart);
 document.querySelector("#cartClose").addEventListener("click", closeCart);
-
 drawerBackdrop.addEventListener("click", closeCart);
 
-// ОФОРМЛЕНИЕ ЗАКАЗА
+// CHECKOUT
 
 checkoutForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -650,15 +540,10 @@ checkoutForm.addEventListener("submit", (event) => {
   if (cart.size === 0 || !checkoutForm.reportValidity()) return;
 
   const formData = new FormData(checkoutForm);
-
   const customerName = String(formData.get("name")).trim();
+  const orderNumber = String(Math.floor(1000 + Math.random() * 9000));
 
-  const orderNumber = String(
-    Math.floor(1000 + Math.random() * 9000)
-  );
-
-  successMessage.textContent =
-    `${customerName}, спасибо! Тестовый заказ №${orderNumber} принят. Данные никуда не отправлены — подключение сервера можно добавить позже.`;
+  successMessage.textContent = `${customerName}, спасибо! Тестовый заказ №${orderNumber} принят. Данные никуда не отправлены — подключение сервера можно добавить позже.`;
 
   cart.clear();
   checkoutForm.reset();
@@ -675,7 +560,6 @@ checkoutForm.addEventListener("submit", (event) => {
 function closeSuccessModal() {
   successOverlay.classList.remove("is-visible");
   successOverlay.setAttribute("aria-hidden", "true");
-
   updateBodyScrollLock();
 }
 
@@ -683,15 +567,10 @@ document.querySelector("#successClose").addEventListener("click", closeSuccessMo
 document.querySelector("#successOk").addEventListener("click", closeSuccessModal);
 
 successOverlay.addEventListener("click", (event) => {
-  if (event.target === successOverlay) {
-    closeSuccessModal();
-  }
+  if (event.target === successOverlay) closeSuccessModal();
 });
 
-// МОБИЛЬНАЯ НАВИГАЦИЯ
-
-const menuToggle = document.querySelector("#menuToggle");
-const siteNav = document.querySelector("#siteNav");
+// MOBILE NAVIGATION
 
 menuToggle.addEventListener("click", () => {
   const isOpen = siteNav.classList.toggle("is-open");
@@ -708,34 +587,24 @@ siteNav.querySelectorAll("a").forEach((link) => {
   });
 });
 
-// ПОЯВЛЕНИЕ ШАПКИ ПРИ ПРОКРУТКЕ
-
-const siteHeader = document.querySelector(".site-header");
+// HEADER ON SCROLL
 
 function updateHeaderVisibility() {
-  const showHeader =
-    window.scrollY > Math.min(140, window.innerHeight * 0.18);
-
+  const showHeader = window.scrollY > Math.min(140, window.innerHeight * 0.18);
   siteHeader.classList.toggle("is-visible", showHeader);
 }
 
-window.addEventListener("scroll", updateHeaderVisibility, {
-  passive: true
-});
-
+window.addEventListener("scroll", updateHeaderVisibility, { passive: true });
 window.addEventListener("resize", updateHeaderVisibility);
-
 updateHeaderVisibility();
 
-// ESC: ЗАКРЫВАЕМ ВЕРХНЕЕ ОТКРЫТОЕ ОКНО
+// ESC CLOSES THE TOPMOST LAYER
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
 
   if (productOverlay.classList.contains("is-visible")) {
     closeProduct();
-  } else if (menuOverlay.classList.contains("is-visible")) {
-    closeMenu();
   } else if (cartDrawer.classList.contains("is-open")) {
     closeCart();
   } else if (successOverlay.classList.contains("is-visible")) {
@@ -743,8 +612,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// 3D-МОДЕЛЬ
-// Эта часть изолирована: ошибка Three.js не ломает каталог и корзину.
+// 3D MODEL: ISOLATED FROM THE REST OF THE SITE
 
 async function createCupScene() {
   const canvas = document.querySelector("#cupCanvas");
@@ -760,7 +628,6 @@ async function createCupScene() {
     ]);
 
     const { GLTFLoader } = loaderModule;
-
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
@@ -774,10 +641,7 @@ async function createCupScene() {
       powerPreference: "high-performance"
     });
 
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, 1.8)
-    );
-
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
@@ -802,7 +666,6 @@ async function createCupScene() {
 
     const loader = new GLTFLoader();
     const gltf = await loader.loadAsync("./cup.glb");
-
     const model = gltf.scene;
 
     model.traverse((object) => {
@@ -830,12 +693,9 @@ async function createCupScene() {
       });
     });
 
-    // Центрирование и нормализация через Box3.
-
     model.updateMatrixWorld(true);
 
     const bounds = new THREE.Box3().setFromObject(model);
-
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
 
@@ -847,7 +707,6 @@ async function createCupScene() {
 
     const targetSize = window.innerWidth <= 700 ? 2.0 : 2.3;
     const scale = targetSize / largestDimension;
-
     const normalizedModel = new THREE.Group();
 
     normalizedModel.scale.setScalar(scale);
@@ -860,7 +719,6 @@ async function createCupScene() {
 
     normalizedModel.add(model);
     cupRoot.add(normalizedModel);
-
     cupRoot.rotation.y = -0.22;
 
     function resizeScene() {
@@ -892,7 +750,6 @@ async function createCupScene() {
       lastPointerX = event.clientX;
 
       canvas.classList.add("is-dragging");
-
       canvas.setPointerCapture?.(event.pointerId);
     });
 
@@ -941,14 +798,15 @@ async function createCupScene() {
 
   } catch (error) {
     console.error("Не удалось загрузить cup.glb:", error);
-
     fallback.classList.remove("is-hidden");
     canvas.style.display = "none";
   }
 }
 
-// ПЕРВИЧНАЯ ИНИЦИАЛИЗАЦИЯ
+// INITIALIZATION
 
+renderFeaturedProducts();
 renderProducts("all");
 renderCart();
+setupScrollReveals();
 createCupScene();

@@ -29,22 +29,19 @@
         <span class="logo-name">MINT<span>.</span></span>
       </a>
 
-      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню сайта" aria-expanded="false">
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть навигацию" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
 
       <nav class="main-nav" id="siteNav" aria-label="Основная навигация">
         <a href="#home">Главная</a>
-        <button class="nav-link" type="button" data-open-menu>Меню</button>
         <a href="#about">О нас</a>
-        <a href="#contacts">Контакты</a>
+        <a href="#favorites">Выбор MINT</a>
+        <a href="#menu">Меню</a>
       </nav>
 
       <button class="cart-trigger" id="cartOpen" type="button" aria-label="Открыть корзину">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 8h14l-1.2 12H6.2L5 8Z"/>
-          <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
-        </svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
         <span class="cart-trigger-label">Мой заказ</span>
         <span class="cart-count" id="cartCount">0</span>
       </button>
@@ -52,7 +49,8 @@
   </header>
 
   <main>
-    <section class="intro-screen" id="home" aria-label="Приветствие MINT">
+    <!-- 01. HERO -->
+    <section class="intro-screen snap-section" id="home" aria-label="Приветствие MINT">
       <div class="intro-orbit intro-orbit-one"></div>
       <div class="intro-orbit intro-orbit-two"></div>
 
@@ -60,10 +58,8 @@
         <div class="intro-copy">
           <h1>Хороший кофе.<br><span>Тёплые моменты.</span></h1>
           <p class="intro-description">Кофе, который помогает замедлиться. Десерты, ради которых хочется остаться. И немного времени только для себя.</p>
-          <button class="button button-primary hero-menu-button" type="button" data-open-menu>
-            ОТКРЫТЬ МЕНЮ <span>↗</span>
-          </button>
-          <p class="intro-instruction">Выбери напиток или десерт и настрой его под себя.</p>
+          <a class="button button-primary hero-menu-button" href="#menu">ОТКРЫТЬ МЕНЮ <span>↘</span></a>
+          <p class="intro-instruction">Выбери любимое и настрой под себя.</p>
         </div>
 
         <div class="cup-stage" id="cupStage">
@@ -74,29 +70,77 @@
         </div>
       </div>
 
-      <a class="scroll-cue" href="#features" aria-label="Прокрутить к остальным разделам"><span>↓</span></a>
+      <a class="scroll-cue" href="#about" aria-label="Прокрутить к следующему экрану"><span>↓</span></a>
     </section>
 
-    <section class="features-section" id="features" aria-label="Наши преимущества">
-      <div class="container features-grid">
-        <article class="feature-item"><span class="feature-icon">✳</span><div><h3>Свежая обжарка</h3><p>Отбираем зёрна с характером</p></div></article>
-        <article class="feature-item"><span class="feature-icon">♡</span><div><h3>Готовим с любовью</h3><p>Каждая чашка — с вниманием</p></div></article>
-        <article class="feature-item"><span class="feature-icon">☼</span><div><h3>Только хорошее</h3><p>Качественные продукты каждый день</p></div></article>
+    <!-- 02. ABOUT / BRAND STORY -->
+    <section class="about-screen snap-section" id="about">
+      <div class="about-decoration about-decoration-one"></div>
+      <div class="about-decoration about-decoration-two"></div>
+
+      <div class="container about-layout">
+        <div class="about-photo story-reveal story-reveal-left">
+          <img src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85" alt="Тёплый интерьер кофейни MINT" loading="lazy">
+          <div class="photo-note">A PLACE TO SLOW DOWN</div>
+        </div>
+
+        <div class="about-copy story-reveal story-reveal-right">
+          <span class="section-overline">НАША ФИЛОСОФИЯ</span>
+          <h2>Больше, чем<br>просто <em>кофе.</em></h2>
+          <p class="about-lead">Место, где можно выдохнуть, поймать спокойный ритм и насладиться моментом.</p>
+          <p>Мы верим, что хорошие вещи не обязательно должны быть сложными. Свежие зёрна, любимый десерт, приятная музыка и люди, с которыми тепло даже молчать.</p>
+          <a class="about-link" href="#favorites">Найти своё любимое <span>↗</span></a>
+
+          <div class="about-values">
+            <div><strong>01</strong><span>Свежая обжарка</span></div>
+            <div><strong>02</strong><span>Честные ингредиенты</span></div>
+            <div><strong>03</strong><span>Внимание к деталям</span></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="promo-section" id="about">
-      <div class="container promo-grid">
-        <div class="promo-image">
-          <img src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1000&q=85" alt="Уютный интерьер кофейни" loading="lazy">
+    <!-- 03. THREE FEATURED PRODUCTS -->
+    <section class="favorites-section snap-section" id="favorites">
+      <div class="container">
+        <div class="favorites-heading story-reveal">
+          <div>
+            <span class="section-overline">НЕ ЗНАЕШЬ, С ЧЕГО НАЧАТЬ?</span>
+            <h2>Выбор <em>MINT.</em></h2>
+          </div>
+          <p>Три позиции, которые особенно хорошо<br>передают настроение нашей кофейни.</p>
         </div>
-        <div class="promo-copy">
-          <h2>Больше, чем<br>просто <span>кофе.</span></h2>
-          <p>Мы верим, что хорошие вещи не обязательно должны быть сложными. Отличный кофе, свежий десерт, приятная музыка — иногда для счастья нужно совсем немного.</p>
-          <p>Заглядывай за любимым напитком, оставайся ради атмосферы. Будем рады видеть тебя!</p>
-          <button class="button button-outline" type="button" data-open-menu>Посмотреть меню <span>↗</span></button>
-          <div class="promo-signature">с теплом, команда MINT <span>✳</span></div>
+
+        <div class="featured-grid" id="featuredGrid" aria-live="polite"></div>
+
+        <div class="favorites-bottom story-reveal">
+          <span>Найди свой вкус среди всех позиций</span>
+          <a class="button button-outline" href="#menu">Посмотреть всё меню <span>↘</span></a>
         </div>
+      </div>
+    </section>
+
+    <!-- 04. FULL MENU -->
+    <section class="menu-section snap-section" id="menu">
+      <div class="container">
+        <div class="menu-section-heading story-reveal">
+          <div>
+            <span class="section-overline">КОФЕ · ДЕСЕРТЫ · ХОРОШЕЕ НАСТРОЕНИЕ</span>
+            <h2>Выбирай <em>своё.</em></h2>
+          </div>
+          <p>Каждую позицию можно настроить<br>под свой вкус.</p>
+        </div>
+
+        <div class="menu-toolbar story-reveal">
+          <div class="filter-list" role="group" aria-label="Категории меню">
+            <button class="filter-button is-active" type="button" data-filter="all">Всё меню</button>
+            <button class="filter-button" type="button" data-filter="coffee">Кофе</button>
+            <button class="filter-button" type="button" data-filter="dessert">Десерты</button>
+          </div>
+          <span class="menu-items-count" id="menuItemsCount">6 позиций</span>
+        </div>
+
+        <div class="menu-products-grid" id="productsGrid" aria-live="polite"></div>
       </div>
     </section>
 
@@ -114,41 +158,14 @@
         <a class="logo logo-light" href="#home"><span class="logo-mark">m</span><span class="logo-name">MINT<span>.</span></span></a>
         <p>Кофе, десерты и маленькие<br>поводы улыбнуться.</p>
       </div>
-      <div class="footer-column"><h3>Навигация</h3><a href="#home">Главная</a><button type="button" class="footer-menu-link" data-open-menu>Меню</button><a href="#about">О нас</a></div>
+      <div class="footer-column"><h3>Навигация</h3><a href="#home">Главная</a><a href="#about">О нас</a><a href="#favorites">Выбор MINT</a><a href="#menu">Меню</a></div>
       <div class="footer-column"><h3>Мы рядом</h3><p>ул. Примерная, 12</p><p>Ежедневно: 08:00–21:00</p><a href="tel:+70000000000">+7 (000) 000-00-00</a></div>
       <div class="footer-column"><h3>Заглядывай</h3><a href="#contacts">Instagram ↗</a><a href="#contacts">Telegram ↗</a></div>
     </div>
     <div class="container footer-bottom"><span>© 2026 MINT COFFEE</span><a href="#home">НАВЕРХ ↑</a></div>
   </footer>
 
-  <!-- ПОЛНОЭКРАННОЕ МЕНЮ -->
-  <div class="menu-overlay" id="menuOverlay" aria-hidden="true">
-    <section class="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
-      <header class="menu-panel-header">
-        <div>
-          <span class="panel-kicker">MINT COFFEE</span>
-          <h2 id="menuTitle">Наше меню</h2>
-          <p>Выбери любимое — детали можно настроить дальше.</p>
-        </div>
-        <button class="icon-button menu-close" id="menuClose" type="button" aria-label="Закрыть меню">×</button>
-      </header>
-
-      <div class="menu-panel-toolbar">
-        <div class="filter-list" role="group" aria-label="Категории меню">
-          <button class="filter-button is-active" type="button" data-filter="all">Всё меню</button>
-          <button class="filter-button" type="button" data-filter="coffee">Кофе</button>
-          <button class="filter-button" type="button" data-filter="dessert">Десерты</button>
-        </div>
-        <span class="menu-items-count" id="menuItemsCount">6 позиций</span>
-      </div>
-
-      <div class="menu-panel-content">
-        <div class="products-grid" id="productsGrid" aria-live="polite"></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- КАРТОЧКА ТОВАРА -->
+  <!-- PRODUCT DETAILS -->
   <div class="product-overlay" id="productOverlay" aria-hidden="true">
     <section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
       <button class="icon-button product-close" id="productClose" type="button" aria-label="Закрыть карточку товара">×</button>
@@ -156,7 +173,7 @@
     </section>
   </div>
 
-  <!-- КОРЗИНА -->
+  <!-- CART -->
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="cart-drawer" id="cartDrawer" aria-label="Корзина" aria-hidden="true">
     <div class="drawer-header">
@@ -178,7 +195,6 @@
     </div>
   </aside>
 
-  <!-- УСПЕШНЫЙ ЗАКАЗ -->
   <div class="success-overlay" id="successOverlay" aria-hidden="true">
     <div class="success-modal" role="dialog" aria-modal="true" aria-labelledby="successTitle">
       <button class="icon-button success-close" id="successClose" type="button" aria-label="Закрыть">×</button>
